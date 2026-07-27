@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>微尘空心爱心 - 粒子动画</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;overflow:hidden;position:relative;}
+canvas{display:block;margin:0 auto;}
+/* 底部文字样式 */
+.tip-text{
+    position: fixed;
+    bottom: 30px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    color: #ff88aa;
+    font-size: 16px;
+    font-family: "Microsoft Yahei",sans-serif;
+    letter-spacing: 2px;
+    pointer-events: none; /* 不会阻挡画布交互 */
+}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<!-- 修改中间引号内文字，换成你想要显示的内容 -->
+<div class="tip-text">新蔡社月老</div>
+
+<script>
+// ========== 配置区 ==========
+const WIDTH = 1000;
+const HEIGHT = 800;
+const PARTICLE_COUNT = 12000;  // 如果依旧卡顿可以降到8000
+const BASE_SCALE = 24;
+
+const COLOR_EDGE = [255, 20, 80];
+const COLOR_CORE = [100, 0, 30];
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = WIDTH;
+canvas.height = HEIGHT;
+const centerX = WIDTH / 2;
+const centerY = HEIGHT / 2;
+
+// 粒子数据
+const particles = [];
+
+// 爱心参数方程生成粒子
+function generateHeartPoints(n) {
+    for(let i = 0; i < n; i++){
+        const t = Math.random() * Math.PI * 2;
+        const rBase = Math.random();
+        let radius;
+
+        if(rBase > 0.1){
+            radius = 0.85 + 0.15 * Math.sqrt(Math.random());
+        }else{
+            radius = Math.random() * 0.8;
+        }
+
+        const sinT = Math.sin(t);
+        const cosT = Math.cos(t);
+        const x = 16 * sinT**3;
+        const y = -(13*cosT - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t));
+
+        particles.push({
+            baseX: x * radius * BASE_SCALE,
+            baseY: y * radius * BASE_SCALE,
+            r: radius
+        });
+    }
+}
+
+generateHeartPoints(PARTICLE_COUNT);
+
+// 动画循环
+function animate(time) {
+    requestAnimationFrame(animate);
+
+    // 拖尾效果 对应原Pygame alpha=40
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.157)';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    const pulse = 1 + 0.03 * Math.sin(time / 1000 * 3);
+    const jitter = 1.5;
+
+    // 分开绘制两层粒子
+    ctx.fillStyle = `rgb(${COLOR_EDGE.join(',')})`;
+    ctx.beginPath();
+    for(const p of particles){
+        if(p.r <= 0.8) continue;
+        const px = p.baseX * pulse + centerX + (Math.random() - 0.5) * jitter * 2;
+        const py = p.baseY * pulse + centerY + (Math.random() - 0.5) * jitter * 2;
+        ctx.moveTo(px, py);
+        ctx.arc(px, py, 0.6, 0, Math.PI*2);
+    }
+    ctx.fill();
+
+    ctx.fillStyle = `rgb(${COLOR_CORE.join(',')})`;
+    ctx.beginPath();
+    for(const p of particles){
+        if(p.r > 0.8) continue;
+        const px = p.baseX * pulse + centerX + (Math.random() - 0.5) * jitter * 2;
+        const py = p.baseY * pulse + centerY + (Math.random() - 0.5) * jitter * 2;
+        ctx.moveTo(px, py);
+        ctx.arc(px, py, 0.6, 0, Math.PI*2);
+    }
+    ctx.fill();
+}
+
+// 【修复】正确启动动画
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

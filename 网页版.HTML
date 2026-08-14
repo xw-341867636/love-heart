@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>爱心便签动画</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{
+            width:100vw;
+            height:100vh;
+            overflow:hidden;
+            background:#121212;
+            user-select:none;
+        }
+        .note{
+            position:absolute;
+            width:130px;
+            height:65px;
+            border-radius:5px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:6px 8px;
+            font-family:"微软雅黑",sans-serif;
+            font-size:14px;
+            cursor:grab;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+        }
+        .tip{
+            position:fixed;
+            top:20px;
+            left:50%;
+            transform:translateX(-50%);
+            color:#ffffff88;
+            font-size:14px;
+        }
+    </style>
+</head>
+<body>
+<div class="tip">点击页面任意位置开启背景音乐</div>
+<audio id="bgm" loop preload="auto">
+    <source src="bgm.mp3" type="audio/mpeg">
+
+
+<script>
+// =====================配置区，在这里修改参数=====================
+const textList = [
+    "我想你了", "好好吃饭", "万事顺意", "保持好心情",
+    "多喝水利", "好好爱自己", "别熬夜", "愿你平安喜乐",
+    "顺顺利利", "天天开心", "平安顺遂", "岁岁无忧"
+];
+const colorList = [
+    "#ffd6e0", "#d6eaff", "#e8ffd6", "#fff2d6",
+    "#f0d6ff", "#ffded6", "#d6fff6", "#ffe6f2"
+];
+const noteW = 130;
+const noteH = 65;
+const heartScale = 22;      //爱心大小
+const pointNum = 130;       //卡片数量
+const delay = 80;           //卡片弹出间隔(ms)
+const waitAfterHeart = 1000;//爱心成型后等待多久散开(ms)
+const musicVolume = 0.4;    //背景音乐音量0~1
+// ==============================================================
+
+const bgm = document.getElementById("bgm");
+let noteList = [];
+let audioPlayed = false;
+
+// 点击页面触发播放音乐（浏览器规则，必须用户交互）
+document.body.addEventListener('click', ()=>{
+    if(audioPlayed) return;
+    bgm.volume = musicVolume;
+    bgm.play().then(()=>{
+        audioPlayed = true;
+        document.querySelector('.tip').innerText = "动画播放中";
+    }).catch(err=>{
+        console.log("音乐播放失败，请检查bgm.mp3文件是否存在",err);
+        document.querySelector('.tip').innerText = "未找到bgm.mp3，无背景音乐";
+    })
+})
+
+// 生成爱心点位，标准爱心参数方程
+function genHeartPoints(scale,count){
+    const pts = [];
+    for(let i=0;i<count;i++){
+        const t = 2 * Math.PI * i / count;
+        const x = 16 * Math.sin(t)**3;
+        const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+        pts.push({px:x*scale, py:-y*scale})
+    }
+    return pts;
+}
+
+// 创建卡片DOM
+function createNote(x,y){
+    const div = document.createElement("div");
+    div.className = "note";
+    div.style.width = noteW + "px";
+    div.style.height = noteH + "px";
+    div.style.left = x + "px";
+    div.style.top = y + "px";
+    div.style.background = colorList[Math.floor(Math.random()*colorList.length)];
+    div.innerText = textList[Math.floor(Math.random()*textList.length)];
+    document.body.appendChild(div);
+
+    //拖拽逻辑
+    let dragStartX,dragStartY,originX,originY;
+    div.onmousedown = function(e){
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        originX = div.offsetLeft;
+        originY = div.offsetTop;
+        div.style.cursor = "grabbing";
+        document.onmousemove = function(ev){
+            const dx = ev.clientX - dragStartX;
+            const dy = ev.clientY - dragStartY;
+            div.style.left = (originX+dx)+"px";
+            div.style.top = (originY+dy)+"px";
+        }
+        document.onmouseup = ()=>{
+            document.onmousemove = null;
+            div.style.cursor = "grab";
+        }
+    }
+    noteList.push(div);
+    return div;
+}
+
+//全部卡片散开铺满屏幕，不越界
+function scatterAll(){
+    const maxX = window.innerWidth - noteW;
+    const maxY = window.innerHeight - noteH;
+    noteList.forEach(note=>{
+        const rx = Math.floor(Math.random()*maxX);
+        const ry = Math.floor(Math.random()*maxY);
+        note.style.left = rx + "px";
+        note.style.top = ry + "px";
+    })
+}
+
+async function runAnimation(){
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    const points = genHeartPoints(heartScale,pointNum);
+    //逐个生成卡片拼成爱心
+    for(let p of points){
+        createNote(cx+p.px, cy+p.py);
+        await new Promise(res=>setTimeout(res,delay));
+    }
+    //等待，然后散开
+    await new Promise(res=>setTimeout(res,waitAfterHeart));
+    scatterAll();
+}
+
+//启动动画
+runAnimation();
+</script>
+</body>
+</html>
